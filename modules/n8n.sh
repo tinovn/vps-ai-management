@@ -17,17 +17,17 @@ readonly N8N_AGENT_REPO="https://github.com/tinovn/n8n-manage.git"
 readonly N8N_INSTANCE_DIR="/opt/n8n"
 readonly N8N_AGENT_ENV="${N8N_AGENT_DIR}/.env"
 readonly N8N_PATCH_DIR="/opt/vps-ai/patches"
-readonly N8N_DEFAULT_IPS="103.130.216.5,127.0.0.1"
+readonly N8N_DEFAULT_IPS="103.130.216.5,103.130.217.10,127.0.0.1"
 
 install_n8n() {
   n8n_install_docker
   n8n_disable_nginx
   n8n_install_agent
   n8n_write_units
-  ufw_allow "${N8N_AGENT_PORT}/tcp" n8n-agent
+  ufw_allow_mgmt "${N8N_AGENT_PORT}" n8n-agent
   systemctl enable n8n-agent >/dev/null 2>&1
   systemctl restart n8n-agent
-  wait_http "http://127.0.0.1:${N8N_AGENT_PORT}/api/n8n/status" 30 2 \
+  wait_http "http://127.0.0.1:${N8N_AGENT_PORT}/api/n8n/status" 30 2 "tng-api-key: ${MGMT_API_KEY}" \
     || log "WARN: n8n-agent chua phan hoi sau 60s"
 
   n8n_prepull_images
@@ -264,7 +264,7 @@ n8n_install_instance() {
   # docker compose build + migration DB co the mat 5-15 phut tren VPS yeu
   log "Cho task ${task_id} (toi da 25 phut)..."
   for ((i = 1; i <= 150; i++)); do
-    status="$(curl -s "http://127.0.0.1:${N8N_AGENT_PORT}/api/tasks/${task_id}" | jq -r '.status // empty' 2>/dev/null || true)"
+    status="$(curl -s -H "tng-api-key: ${MGMT_API_KEY}" "http://127.0.0.1:${N8N_AGENT_PORT}/api/tasks/${task_id}" | jq -r '.status // empty' 2>/dev/null || true)"
     [[ "$status" == "completed" || "$status" == "failed" ]] && break
     (( i % 6 == 0 )) && log "  n8n install: ${status:-?} ($((i * 10))s)"
     sleep 10
@@ -272,8 +272,8 @@ n8n_install_instance() {
   if [[ "$status" == "completed" ]]; then
     log "n8n cai xong: https://${N8N_DOMAIN}"
   elif [[ "$status" == "failed" ]]; then
-    die "n8n install that bai: $(curl -s "http://127.0.0.1:${N8N_AGENT_PORT}/api/tasks/${task_id}" | jq -r '.error')"
+    die "n8n install that bai: $(curl -s -H "tng-api-key: ${MGMT_API_KEY}" "http://127.0.0.1:${N8N_AGENT_PORT}/api/tasks/${task_id}" | jq -r '.error')"
   else
-    log "WARN: n8n install van dang chay (${status:-?}) — theo doi: curl -s localhost:${N8N_AGENT_PORT}/api/tasks/${task_id}"
+    log "WARN: n8n install van dang chay (${status:-?}) — theo doi: curl -s -H 'tng-api-key: <MGMT_API_KEY>' localhost:${N8N_AGENT_PORT}/api/tasks/${task_id}"
   fi
 }

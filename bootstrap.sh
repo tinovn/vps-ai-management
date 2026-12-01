@@ -32,6 +32,7 @@ done
 # ---- Detach khoi SSH session (HostBill goi voi timeout ~30s) ------------------
 if [[ "${VPS_AI_BOOTSTRAP_DETACHED:-0}" != "1" ]]; then
   mkdir -p "$BOOT_DIR" "$(dirname "$LOG_FILE")"
+  touch "$LOG_FILE" && chmod 600 "$LOG_FILE"
   self="${BOOT_DIR}/.bootstrap.sh"
   if [[ -f "$0" && "$0" != "bash" && "$0" != "-bash" ]]; then
     cp -f "$0" "$self"
@@ -71,8 +72,8 @@ curl -fsSL "https://codeload.github.com/${REPO}/tar.gz/${ref}" | tar -xz -C "$tm
 rm -rf "$SRC_DIR"
 mv "$tmp"/* "$SRC_DIR"
 rm -rf "$tmp"
-printf '%q ' "$@" > "$ARGS_FILE"
-log "Args: $(cat "$ARGS_FILE")"
+(umask 077; printf '%q ' "$@" > "$ARGS_FILE")
+log "Args: $(sed -E 's/(--mgmt-key )[^ ]+/\1***/' "$ARGS_FILE")"
 
 # ---- 3. Oneshot service + timer (chac chan chay sau reboot) ----------------------
 # Logic nam trong script rieng: systemd tu thay the $var trong ExecStart.
