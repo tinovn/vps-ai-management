@@ -44,7 +44,7 @@ install_hermes() {
   hermes_seed_templates
   hermes_write_units
   install_site hermes
-  ufw_allow "${HERMES_MGMT_PORT}/tcp" hermes-mgmt
+  ufw_allow_mgmt "${HERMES_MGMT_PORT}" hermes-mgmt
 
   systemctl enable hermes.target hermes-gateway.service hermes-dashboard.service hermes-mgmt.service >/dev/null 2>&1
   systemctl restart hermes-mgmt.service

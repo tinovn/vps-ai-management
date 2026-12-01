@@ -21,6 +21,7 @@ export DEBIAN_FRONTEND=noninteractive
 
 # ---- Logging ------------------------------------------------------------------
 mkdir -p "$(dirname "$LOG_FILE")"
+touch "$LOG_FILE" && chmod 600 "$LOG_FILE"
 # Duoi bootstrap (stdout da redirect vao $LOG_FILE) thi khong tee de tranh ghi doi
 if [[ "${VPS_AI_LOG_REDIRECTED:-0}" == "1" ]]; then
   log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" >&2; }
@@ -341,6 +342,17 @@ ufw_allow() {
   ufw status 2>/dev/null | grep -qE "^${rule}\b" || ufw allow "$rule" comment "$comment" >/dev/null
 }
 
+# ufw_allow_mgmt <port> <comment> — cong management API chi mo cho may chu quan ly.
+# ufw khop luat dau tien -> xoa luat "allow <port>/tcp" mo cho moi nguoi (neu co).
+readonly MGMT_ALLOWED_IPS="103.130.216.5 103.130.217.10"
+ufw_allow_mgmt() {
+  local port="$1" comment="$2" ip
+  ufw delete allow "${port}/tcp" >/dev/null 2>&1 || true
+  for ip in $MGMT_ALLOWED_IPS; do
+    ufw allow from "$ip" to any port "$port" proto tcp comment "$comment" >/dev/null
+  done
+}
+
 setup_firewall_base() {
   if ! ufw status 2>/dev/null | grep -q "Status: active"; then
     ufw default deny incoming >/dev/null
@@ -388,7 +400,7 @@ EOF
   systemctl daemon-reload
   systemctl enable vps-ai-mgmt >/dev/null 2>&1
   systemctl restart vps-ai-mgmt
-  ufw_allow "${VPS_AI_MGMT_PORT}/tcp" vps-ai-mgmt
+  ufw_allow_mgmt "${VPS_AI_MGMT_PORT}" vps-ai-mgmt
   if wait_http "http://127.0.0.1:${VPS_AI_MGMT_PORT}/health" 10 1; then
     log "vps-ai-mgmt dang chay (:${VPS_AI_MGMT_PORT})"
   else
@@ -401,11 +413,11 @@ cleanup_apt() {
   apt-get -qqy autoclean >/dev/null 2>&1 || true
 }
 
-# wait_http <url> <tries> <sleep> — 0 khi URL tra 2xx
+# wait_http <url> <tries> <sleep> [header] — 0 khi URL tra 2xx
 wait_http() {
-  local url="$1" tries="${2:-24}" delay="${3:-5}" i
+  local url="$1" tries="${2:-24}" delay="${3:-5}" header="${4:-}" i
   for ((i = 1; i <= tries; i++)); do
-    curl -fs -o /dev/null --max-time 5 "$url" && return 0
+    curl -fs -o /dev/null --max-time 5 ${header:+-H "$header"} "$url" && return 0
     sleep "$delay"
   done
   return 1

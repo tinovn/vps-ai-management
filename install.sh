@@ -178,7 +178,7 @@ reload_caddy || FAILED_APPS+=(caddy)
 install_cli
 install_mgmt_api
 cleanup_apt
-if [[ "${VPS_AI_LOG_REDIRECTED:-0}" == "1" ]]; then /usr/local/bin/vps-ai info; else /usr/local/bin/vps-ai info | tee -a "$LOG_FILE"; fi
+if [[ "${VPS_AI_LOG_REDIRECTED:-0}" == "1" ]]; then log "Thong tin truy cap (co key): vps-ai info"; else /usr/local/bin/vps-ai info; fi
 
 if [[ ${#FAILED_APPS[@]} -gt 0 ]]; then
   log "CANH BAO: cac app cai loi: ${FAILED_APPS[*]} — chay lai install.sh voi flag tuong ung"

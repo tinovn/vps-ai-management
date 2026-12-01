@@ -54,7 +54,7 @@ setup_caddy_base() {
 ExecStartPre=+/usr/local/sbin/vps-ai-caddy-env
 EnvironmentFile=-${CADDY_ENV_FILE}
 ExecStart=
-ExecStart=/usr/bin/caddy run --environ --config /etc/caddy/Caddyfile --adapter caddyfile
+ExecStart=/usr/bin/caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
 ExecReload=
 ExecReload=+/usr/local/sbin/vps-ai-caddy-env
 ExecReload=/usr/bin/caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --force

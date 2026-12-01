@@ -1,17 +1,8 @@
 diff --git a/src/n8n/n8n.service.ts b/src/n8n/n8n.service.ts
-index a88ed83..5eca2d8 100644
+index e0fa956..1e89616 100644
 --- a/src/n8n/n8n.service.ts
 +++ b/src/n8n/n8n.service.ts
-@@ -422,7 +422,7 @@ services:
-     image: dockerhub.tino.org/library/nocodb/nocodb:latest
-     restart: always
-     ports:
--      - "8080:8080"
-+      - "127.0.0.1:8080:8080"
-     environment:
-       NC_DB_TYPE: "pg"
-       NC_DATABASE: \${POSTGRES_DB}
-@@ -865,7 +865,86 @@ REDIS_PASSWORD=${randomBytes(24).toString('hex')}`;
+@@ -868,7 +868,86 @@ REDIS_PASSWORD=${randomBytes(24).toString('hex')}`;
      }
    }
  
@@ -32,8 +23,8 @@ index a88ed83..5eca2d8 100644
 +  // A record cua domain (qua 1.1.1.1) co trung IP cua VPS khong
 +  private async dnsPointsHere(domain: string): Promise<boolean> {
 +    try {
-+      const { stdout: resolved } = await this.shellService.execute(
-+        `dig +short A ${domain} @1.1.1.1 || true`,
++      const { stdout: resolved } = await this.shellService.run(
++        'dig', ['+short', 'A', domain, '@1.1.1.1'], undefined, { ignoreExitCode: true },
 +      );
 +      const { stdout: local } = await this.shellService.execute('hostname -I || true');
 +      const serverIps = new Set(local.split(/\s+/).filter(Boolean));
@@ -98,7 +89,7 @@ index a88ed83..5eca2d8 100644
      // 1. Cau hinh nginx phuc vu HTTP (port 80) truoc — n8n truy cap duoc ngay
      //    ke ca khi SSL chua cap xong.
      const nginxConfigContent = this.createNginxConfig(domain);
-@@ -923,6 +1002,18 @@ REDIS_PASSWORD=${randomBytes(24).toString('hex')}`;
+@@ -922,6 +1001,18 @@ REDIS_PASSWORD=${randomBytes(24).toString('hex')}`;
    }
  
    private async cleanupNginxAndSSL(domain: string) {
