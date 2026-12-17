@@ -27,6 +27,8 @@
         reverse_proxy 127.0.0.1:9119 {
             header_up Host "localhost:9119"
             header_up Origin "http://127.0.0.1:9119"
+            # Hermes >= 1.0.1 khong nhung ma phien vao trang nua: Caddy (da kiem cookie hermes_auth) gui ma thay trinh duyet.
+            header_up X-Hermes-Session-Token {$HERMES_AUTH_TOKEN}
             flush_interval -1
             transport http {
                 read_timeout 24h

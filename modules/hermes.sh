@@ -374,7 +374,9 @@ User=root
 WorkingDirectory=${HERMES_INSTALL_DIR}
 EnvironmentFile=${HERMES_ENV}
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/usr/local/bin/hermes dashboard --no-open --host 127.0.0.1 --port ${HERMES_DASHBOARD_PORT}
+# Hermes >= 1.0.1 doi ma phien: dung HERMES_AUTH_TOKEN (Caddy gui kem) va bao ten mien that. Lay tu .env luc khoi dong nen doi
+# ten mien khong phai sua unit.
+ExecStart=/usr/bin/env HERMES_DASHBOARD_PUBLIC_URL=https://\${DOMAIN} HERMES_DASHBOARD_SESSION_TOKEN=\${HERMES_AUTH_TOKEN} /usr/local/bin/hermes dashboard --no-open --host 127.0.0.1 --port ${HERMES_DASHBOARD_PORT}
 Restart=always
 RestartSec=5
 MemoryMax=1024M
